@@ -26,7 +26,38 @@ class AtlasMap{
  fitBounds(x0,y0,x1,y1){const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;this.center=[(x0+x1)/2,(y0+y1)/2];this.scale=Math.max(.000008,Math.min(.006,(w*.86)/Math.max(x1-x0,100000),(h*.88)/Math.max(y1-y0,100000)));this.fitted=true;this.schedule();}
  fitAfrica(){const a=xy(-22,-37),b=xy(56,39);this.fitBounds(...a,...b);}
  fitRows(all){if(all||!this.rows.length){this.fitAfrica();return;}let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const {c} of this.rows){x0=Math.min(x0,c.x-CELL/2);x1=Math.max(x1,c.x+CELL/2);y0=Math.min(y0,c.y-CELL/2);y1=Math.max(y1,c.y+CELL/2);}this.fitBounds(x0,y0,x1,y1);}
- setBasemap(g){this.shapes=[];for(const f of g.features||[]){const geo=f.geometry;if(!geo)continue;const polygons=geo.type==='Polygon'?[geo.coordinates]:geo.type==='MultiPolygon'?geo.coordinates:[];for(const poly of polygons){this.shapes.push(poly.map(ring=>ring.map(p=>xy(p[0],p[1]))));}}this.schedule();}
+ setBasemap(g) {
+  this.shapes = [];
+
+  for (const f of g.features || []) {
+
+    // Exclude Madagascar from the basemap.
+    const props = f.properties || {};
+
+    if (Object.values(props).some(v =>
+      ['madagascar', 'mdg'].includes(
+        String(v).trim().toLowerCase()
+      )
+    )) continue;
+
+    const geo = f.geometry;
+    if (!geo) continue;
+
+    const polygons = geo.type === 'Polygon'
+      ? [geo.coordinates]
+      : geo.type === 'MultiPolygon'
+        ? geo.coordinates
+        : [];
+
+    for (const poly of polygons) {
+      this.shapes.push(
+        poly.map(ring => ring.map(p => xy(p[0], p[1])))
+      );
+    }
+  }
+
+  this.schedule();
+}
  setLabels(cells){const g=new Map();for(const c of cells){if(!c.iso)continue;let a=g.get(c.iso);if(!a){a={name:c.country,x:0,y:0,n:0};g.set(c.iso,a);}a.x+=c.x;a.y+=c.y;a.n++;}this.labels=[...g.values()].map(a=>({...a,x:a.x/a.n,y:a.y/a.n}));}
  setData(rows,mode,cap,opacity,selected){this.rows=rows;this.opacity=opacity;this.selected=selected;this.mode=mode;this.cap=cap;this.raster=null;
  if(rows.length){let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const {c} of rows){minX=Math.min(minX,c.x);maxX=Math.max(maxX,c.x);minY=Math.min(minY,c.y);maxY=Math.max(maxY,c.y);}const w=Math.round((maxX-minX)/CELL)+1,h=Math.round((maxY-minY)/CELL)+1;
