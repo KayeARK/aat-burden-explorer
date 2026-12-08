@@ -38,6 +38,41 @@ class AtlasMap{
  draw(){const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio||1,2);if(this.canvas.width!==Math.round(w*dpr)||this.canvas.height!==Math.round(h*dpr)){this.canvas.width=Math.round(w*dpr);this.canvas.height=Math.round(h*dpr);}const ctx=this.ctx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#e5edf0';ctx.fillRect(0,0,w,h);
  for(const poly of this.shapes){ctx.beginPath();for(const ring of poly){let first=true;for(const p of ring){const [x,y]=this.screen(...p);if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}ctx.closePath();}ctx.fillStyle='#f4f3ed';ctx.fill('evenodd');ctx.strokeStyle='#b4b9b0';ctx.lineWidth=.65;ctx.stroke();}
  ctx.globalAlpha=this.opacity;ctx.imageSmoothingEnabled=false;if(this.raster){const r=this.raster,[x,y]=this.screen(r.left,r.top);ctx.drawImage(r.canvas,x,y,r.w*this.scale,r.h*this.scale);}else{for(const r of this.rows){const col=color(r,this.mode,this.cap);if(!col)continue;const [x,y]=this.screen(r.c.x-CELL/2,r.c.y+CELL/2);ctx.fillStyle=`rgb(${col.join(',')})`;ctx.fillRect(x,y,CELL*this.scale,CELL*this.scale);}}ctx.globalAlpha=1;
+// Draw country boundaries above the prediction raster.
+ctx.save();
+ctx.globalAlpha = 1;
+ctx.beginPath();
+
+for (const poly of this.shapes) {
+  for (const ring of poly) {
+    let first = true;
+
+    for (const p of ring) {
+      const [x, y] = this.screen(...p);
+
+      if (first) {
+        ctx.moveTo(x, y);
+        first = false;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.closePath();
+  }
+}
+
+// Light halo for contrast.
+ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+ctx.lineWidth = 1.8;
+ctx.stroke();
+
+// Dark country boundaries.
+ctx.strokeStyle = '#46535B';
+ctx.lineWidth = 0.7;
+ctx.stroke();
+
+ctx.restore();
  ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const occupied=[];for(const a of this.labels){const [x,y]=this.screen(a.x,a.y),tw=ctx.measureText(a.name).width;if(x<0||x>w||y<0||y>h||occupied.some(b=>Math.abs(b.x-x)<(b.w+tw)/2+5&&Math.abs(b.y-y)<13))continue;occupied.push({x,y,w:tw});ctx.strokeStyle='#ffffffd9';ctx.lineWidth=2.6;ctx.strokeText(a.name,x,y);ctx.fillStyle='#344b54';ctx.fillText(a.name,x,y);}
  const chosen=this.rows.find(r=>r.c.id===this.selected);if(chosen){const [x,y]=this.screen(chosen.c.x,chosen.c.y);const s=Math.max(5,CELL*this.scale);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(x-s/2,y-s/2,s,s);ctx.strokeStyle='#17343e';ctx.lineWidth=1.5;ctx.strokeRect(x-s/2,y-s/2,s,s);}
  }
